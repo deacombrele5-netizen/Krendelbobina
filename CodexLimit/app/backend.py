@@ -13,7 +13,7 @@ from typing import Any
 
 from PySide6.QtCore import QThread, Signal
 
-from .config import APP_VERSION, CUSTOM_NPM_PREFIX, REFRESH_INTERVAL_SECONDS, RPC_TIMEOUT_SECONDS
+from .config import APP_VERSION, CUSTOM_NPM_PREFIX, LOG_FILE, REFRESH_INTERVAL_SECONDS, RPC_TIMEOUT_SECONDS
 
 
 def find_node() -> str | None:
@@ -22,8 +22,8 @@ def find_node() -> str | None:
         shutil.which("node.exe"),
         shutil.which("node"),
         str(CUSTOM_NPM_PREFIX / "node.exe"),
-        str(Path(os.environ.get("ProgramFiles", r"C:\\Program Files")) / "nodejs" / "node.exe"),
-        str(Path(os.environ.get("ProgramFiles(x86)", r"C:\\Program Files (x86)")) / "nodejs" / "node.exe"),
+        str(Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "nodejs" / "node.exe"),
+        str(Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "nodejs" / "node.exe"),
     ]
     for item in candidates:
         if item and Path(item).is_file():
@@ -132,7 +132,15 @@ class CodexBackend(QThread):
             self.wait(6000)
 
     def _log(self, message: str) -> None:
-        self.log.emit(f"[{time.strftime('%H:%M:%S')}] {message}")
+        line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}"
+        self.log.emit(line)
+        # Keep diagnostics after the window closes, but never write API keys.
+        try:
+            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            with LOG_FILE.open("a", encoding="utf-8") as stream:
+                stream.write(line + "\\n")
+        except OSError:
+            pass
 
     def _launch(self) -> None:
         executable = find_codex()

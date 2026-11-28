@@ -1,4 +1,4 @@
-""""Современный графический интерфейс Codex Limit."""
+"""Современный графический интерфейс Codex Limit."""
 from __future__ import annotations
 
 import json

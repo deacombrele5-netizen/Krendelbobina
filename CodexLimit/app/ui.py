@@ -224,7 +224,7 @@ class Dashboard(QWidget):
         limits = data.get("rateLimits") if isinstance(data.get("rateLimits"), dict) else data
         self.primary.update_limit(limits.get("primary"))
         self.secondary.update_limit(limits.get("secondary"))
-        has_limits = self.primary.isVisible() or self.secondary.isVisible()
+        has_limits = not self.primary.isHidden() or not self.secondary.isHidden()
         self.waiting.setVisible(not has_limits)
 
     def set_usage(self, data: dict) -> None:

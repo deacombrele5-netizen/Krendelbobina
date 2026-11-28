@@ -1,10 +1,8 @@
 """Графический интерфейс Codex Limit на PySide6."""
 from __future__ import annotations
 
-import json
 import sys
 import webbrowser
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +10,8 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QLineEdit, QTabWidget, QTextEdit, QProgressBar,
-    QMessageBox, QFrame, QScrollArea,
+    QLabel, QPushButton, QLineEdit, QTabWidget, QProgressBar,
+    QMessageBox, QFrame,
 )
 
 from .backend import CodexBackend
@@ -23,24 +21,22 @@ from .config import APP_NAME, APP_VERSION
 STYLE = """
 QWidget { background: #17191d; color: #e7e9ed; font-family: "Segoe UI"; font-size: 10pt; }
 QMainWindow { background: #17191d; }
-QFrame#Panel { background: #202329; border: 1px solid #30343c; border-radius: 9px; }
 QLabel#Heading { font-size: 17pt; font-weight: 600; }
 QLabel#Muted { color: #a4aab4; }
 QPushButton { background: #303640; border: 1px solid #454c58; border-radius: 6px; padding: 8px 13px; }
 QPushButton:hover { background: #3a424e; }
 QPushButton:disabled { color: #777e88; background: #24282e; }
 QLineEdit { background: #20242a; border: 1px solid #424955; border-radius: 6px; padding: 9px; }
-QTextEdit { background: #1d2025; border: 1px solid #303640; border-radius: 6px; padding: 7px; }
 QProgressBar { background: #30343b; border: 0; border-radius: 5px; height: 10px; text-align: center; }
 QProgressBar::chunk { background: #6b9bd2; border-radius: 5px; }
-QTabWidget::pane { border: 1px solid #303640; border-radius: 7px; }
-QTabBar::tab { background: #202329; padding: 9px 15px; margin-right: 3px; }
-QTabBar::tab:selected { background: #343b46; }
+QTabWidget::pane { border: 0; }
+QTabBar::tab { background: transparent; padding: 9px 15px; margin-right: 3px; }
+QTabBar::tab:selected { background: #303640; }
 """
 
 def pretty(value: Any) -> str:
     if value is None:
-        return "Нет данных"
+        return ""
     try:
         return json.dumps(value, ensure_ascii=False, indent=2)
     except TypeError:
@@ -58,13 +54,13 @@ def get_nested(data: dict, *keys: str) -> Any:
 
 def timestamp_text(value: Any) -> str:
     if not isinstance(value, (int, float)):
-        return "Нет данных"
+        return ""
     try:
         if value > 10_000_000_000:
             value /= 1000
         return datetime.fromtimestamp(value).astimezone().strftime("%d.%m.%Y %H:%M:%S")
     except (ValueError, OSError, OverflowError):
-        return "Нет данных"
+        return ""
 
 
 class InfoPanel(QFrame):
@@ -75,10 +71,10 @@ class InfoPanel(QFrame):
         layout.setContentsMargins(15, 13, 15, 13)
         self.title = QLabel(title)
         self.title.setStyleSheet("font-weight: 600; color: #cbd2dc;")
-        self.value = QLabel("Нет данных")
+        self.value = QLabel("")
         self.value.setWordWrap(True)
         self.value.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.value.setStyleSheet("font-size: 15pt;")
+        self.value.setStyleSheet("font-size: 11pt;")
         layout.addWidget(self.title)
         layout.addWidget(self.value)
 
@@ -91,25 +87,29 @@ class LimitPanel(QFrame):
         layout.setContentsMargins(15, 13, 15, 13)
         self.heading = QLabel(title)
         self.heading.setStyleSheet("font-weight: 600;")
-        self.percent = QLabel("Нет данных")
+        self.percent = QLabel("")
         self.percent.setStyleSheet("font-size: 19pt;")
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        self.reset = QLabel("Сброс: Нет данных")
-        self.window = QLabel("Окно: Нет данных")
-        self.remaining = QLabel("Остаток: Нет данных")
+        self.reset = QLabel("")
+        self.window = QLabel("")
+        self.remaining = QLabel("")
         for widget in (self.heading, self.percent, self.progress, self.reset, self.window, self.remaining):
             layout.addWidget(widget)
 
     def update_limit(self, data: Any) -> None:
         if not isinstance(data, dict):
-            self.percent.setText("Нет данных")
+            self.percent.clear()
             self.progress.setValue(0)
-            self.reset.setText("Сброс: Нет данных")
-            self.window.setText("Окно: Нет данных")
-            self.remaining.setText("Остаток: Нет данных")
+            self.progress.hide()
+            self.reset.clear()
+            self.window.clear()
+            self.remaining.clear()
+            self.hide()
             return
+        self.show()
+        self.progress.show()
         used = data.get("usedPercent")
         if isinstance(used, (int, float)):
             used = max(0, min(100, float(used)))
@@ -117,13 +117,13 @@ class LimitPanel(QFrame):
             self.progress.setValue(round(used))
             self.remaining.setText(f"Остаток: {100-used:.0f}%")
         else:
-            self.percent.setText("Использовано: Нет данных")
+            self.percent.clear()
             self.progress.setValue(0)
-            self.remaining.setText("Остаток: Нет данных")
+            self.remaining.clear()
         reset = timestamp_text(data.get("resetsAt"))
         self.reset.setText(f"Сброс: {reset}")
         mins = data.get("windowDurationMins")
-        self.window.setText(f"Окно: {mins} мин." if isinstance(mins, (int, float)) else "Окно: Нет данных")
+        self.window.setText(f"Окно: {mins} мин." if isinstance(mins, (int, float)) else "Окно: ")
 
 
 class LoginPage(QWidget):
@@ -158,9 +158,6 @@ class LoginPage(QWidget):
         self.note.setWordWrap(True)
         self.note.setObjectName("Muted")
         layout.addWidget(self.note)
-        self.state = QLabel("Подключение к Codex App Server…")
-        self.state.setObjectName("Muted")
-        layout.addWidget(self.state)
         layout.addStretch()
 
     def _api_login(self) -> None:
@@ -212,17 +209,12 @@ class Dashboard(QWidget):
         limits_grid.addWidget(self.secondary, 0, 1)
         root.addLayout(limits_grid)
 
-        self.extra = QTextEdit()
-        self.extra.setReadOnly(True)
-        self.extra.setMinimumHeight(90)
-        root.addWidget(QLabel("Дополнительные сведения"))
-        root.addWidget(self.extra)
 
     def set_account(self, data: dict) -> None:
         account = data.get("account") if isinstance(data.get("account"), dict) else {}
-        email = account.get("email") or data.get("email") or account.get("emailAddress") or "Нет данных"
-        plan = data.get("planType") or account.get("planType") or "Нет данных"
-        mode = data.get("authMode") or account.get("type") or "Нет данных"
+        email = account.get("email") or data.get("email") or account.get("emailAddress") or ""
+        plan = data.get("planType") or account.get("planType") or ""
+        mode = data.get("authMode") or account.get("type") or ""
         labels = {
             "chatgpt": "ChatGPT",
             "apikey": "API Key",
@@ -233,23 +225,15 @@ class Dashboard(QWidget):
         self.email.value.setText(str(email))
         self.plan.value.setText(str(plan))
         self.auth.value.setText(labels.get(str(mode), str(mode)))
-        self.status.value.setText("Авторизован" if mode not in (None, "", "Нет данных") else "Нет подтверждённой авторизации")
+        self.status.value.setText("")
 
     def set_limits(self, data: dict) -> None:
         limits = data.get("rateLimits") if isinstance(data.get("rateLimits"), dict) else data
         self.primary.update_limit(limits.get("primary"))
         self.secondary.update_limit(limits.get("secondary"))
-        extras = {}
-        for key in ("credits", "individualLimit", "spendControlReached", "planType"):
-            if key in data:
-                extras[key] = data[key]
-            elif key in limits:
-                extras[key] = limits[key]
-        self.extra.setPlainText(pretty(extras) if extras else "Дополнительные сведения от сервера не поступили.")
-
+ 
     def set_usage(self, data: dict) -> None:
-        if data:
-            self.extra.setPlainText(pretty(data))
+        pass
 
 
 class MainWindow(QMainWindow):
@@ -265,19 +249,13 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.dashboard, "Панель")
         self.tabs.setTabEnabled(1, False)
 
-        self.log_view = QTextEdit()
-        self.log_view.setReadOnly(True)
-        self.log_view.setMinimumHeight(130)
-        self.log_view.setPlaceholderText("Журнал подключения и диагностики")
         container = QWidget()
         layout = QVBoxLayout(container)
         layout.addWidget(self.tabs, 1)
-        layout.addWidget(QLabel("Журнал"))
-        layout.addWidget(self.log_view)
         self.setCentralWidget(container)
 
+        self._login_confirmed = False
         self.backend.status.connect(self._status)
-        self.backend.log.connect(self._append_log)
         self.backend.account_changed.connect(self.dashboard.set_account)
         self.backend.limits_changed.connect(self.dashboard.set_limits)
         self.backend.usage_changed.connect(self.dashboard.set_usage)
@@ -290,29 +268,24 @@ class MainWindow(QMainWindow):
         self.backend.start()
 
     def _status(self, message: str) -> None:
-        self.login_page.state.setText(message)
-        self.statusBar().showMessage(message)
-
-    def _append_log(self, message: str) -> None:
-        self.log_view.append(message)
+        pass
 
     def _open_login(self, url: str) -> None:
-        self._append_log("Открываю страницу авторизации в браузере.")
         webbrowser.open(url)
 
     def _login_finished(self, success: bool, message: str) -> None:
         if success:
+            self._login_confirmed = True
             self.tabs.setTabEnabled(1, True)
             self.tabs.setCurrentWidget(self.dashboard)
-            self.statusBar().showMessage(message)
+            self.dashboard.status.value.setText("Вход выполнен")
         else:
             QMessageBox.warning(self, "Авторизация Codex", message)
 
     def _auth_changed(self, authenticated: bool) -> None:
-        self.tabs.setTabEnabled(1, authenticated)
-        if authenticated:
-            self.tabs.setCurrentWidget(self.dashboard)
-        elif self.backend.connected:
+        allowed = bool(authenticated and self._login_confirmed)
+        self.tabs.setTabEnabled(1, allowed)
+        if not allowed:
             self.tabs.setCurrentWidget(self.login_page)
 
     def _connected_changed(self, connected: bool) -> None:
@@ -320,8 +293,7 @@ class MainWindow(QMainWindow):
         self.login_page.api_button.setEnabled(connected)
         self.dashboard.refresh_button.setEnabled(connected)
         self.dashboard.logout_button.setEnabled(connected)
-        if not connected:
-            self.login_page.state.setText("Нет подключения к Codex App Server")
+        pass
 
     def _show_error(self, message: str) -> None:
         QMessageBox.critical(self, "Codex Limit", message)

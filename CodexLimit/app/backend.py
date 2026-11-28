@@ -138,7 +138,7 @@ class CodexBackend(QThread):
         try:
             LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
             with LOG_FILE.open("a", encoding="utf-8") as stream:
-                stream.write(line + "\\n")
+                stream.write(line + "\n")
         except OSError:
             pass
 

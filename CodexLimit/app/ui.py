@@ -222,7 +222,7 @@ class Dashboard(QWidget):
         account = data.get("account") if isinstance(data.get("account"), dict) else {}
         email = account.get("email") or data.get("email") or account.get("emailAddress") or "Нет данных"
         plan = data.get("planType") or account.get("planType") or "Нет данных"
-        mode = data.get("authMode") or "Нет данных"
+        mode = data.get("authMode") or account.get("type") or "Нет данных"
         labels = {
             "chatgpt": "ChatGPT",
             "apikey": "API Key",

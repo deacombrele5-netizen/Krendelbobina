@@ -16,6 +16,43 @@ from PySide6.QtCore import QThread, Signal
 from .config import APP_VERSION, CUSTOM_NPM_PREFIX, REFRESH_INTERVAL_SECONDS, RPC_TIMEOUT_SECONDS
 
 
+def find_node() -> str | None:
+    """Найти node.exe, включая типичные установки Windows и npm."""
+    candidates = [
+        shutil.which("node.exe"),
+        shutil.which("node"),
+        str(CUSTOM_NPM_PREFIX / "node.exe"),
+        str(Path(os.environ.get("ProgramFiles", r"C:\\Program Files")) / "nodejs" / "node.exe"),
+        str(Path(os.environ.get("ProgramFiles(x86)", r"C:\\Program Files (x86)")) / "nodejs" / "node.exe"),
+    ]
+    for item in candidates:
+        if item and Path(item).is_file():
+            return str(Path(item))
+    return None
+
+
+def find_codex_entrypoint() -> str | None:
+    """Найти JS entrypoint пакета @openai/codex без запуска .cmd-обёртки."""
+    prefixes = [
+        CUSTOM_NPM_PREFIX,
+        Path(os.environ["NPM_CONFIG_PREFIX"]) if os.environ.get("NPM_CONFIG_PREFIX") else None,
+        Path(os.environ["npm_config_prefix"]) if os.environ.get("npm_config_prefix") else None,
+        Path(os.environ["APPDATA"]) / "npm" if os.environ.get("APPDATA") else None,
+        Path(os.environ["LOCALAPPDATA"]) / "npm" if os.environ.get("LOCALAPPDATA") else None,
+    ]
+    for prefix in prefixes:
+        if not prefix:
+            continue
+        candidates = [
+            prefix / "node_modules" / "@openai" / "codex" / "bin" / "codex.js",
+            prefix / "node_modules" / "@openai" / "codex" / "bin" / "codex",
+        ]
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
 def find_codex() -> str | None:
     candidates: list[str] = []
     for name in ("codex.cmd", "codex.exe", "codex"):
@@ -119,20 +156,26 @@ class CodexBackend(QThread):
             creationflags=creationflags,
         )
 
-        if Path(executable).suffix.lower() in (".cmd", ".bat"):
-            # npm installs Codex on Windows as a .cmd shim. The previous nested
-            # quote pattern could make cmd.exe parse the shim incorrectly and
-            # terminate before the JSON-RPC initialize handshake.
+        # Prefer direct Node.js invocation. npm's Windows .cmd shim can fail
+        # under redirected stdio and hides the real process exit diagnostics.
+        node_executable = find_node()
+        codex_entrypoint = find_codex_entrypoint()
+        if node_executable and codex_entrypoint:
+            command = [node_executable, codex_entrypoint, "app-server"]
+            self._log(f"Запуск Codex напрямую через Node.js: {node_executable}")
+            self._log(f"Точка входа Codex: {codex_entrypoint}")
+            self.process = subprocess.Popen(command, **options)
+        elif Path(executable).suffix.lower() in (".cmd", ".bat"):
+            # Fallback for installations where the npm package layout differs.
             comspec = os.environ.get("COMSPEC") or "cmd.exe"
-            command = f'call "{executable}" app-server --listen stdio://'
+            command_line = f'call "{executable}" app-server'
+            self._log("Прямой JS entrypoint не найден; используется npm .cmd fallback.")
             self.process = subprocess.Popen(
-                [comspec, "/d", "/c", command],
+                [comspec, "/d", "/c", command_line],
                 **options,
             )
         else:
-            self.process = subprocess.Popen(
-                [executable, "app-server", "--listen", "stdio://"], **options
-            )
+            self.process = subprocess.Popen([executable, "app-server"], **options)
 
         threading.Thread(target=self._read_stdout, daemon=True, name="CodexStdout").start()
         threading.Thread(target=self._read_stderr, daemon=True, name="CodexStderr").start()
@@ -145,9 +188,12 @@ class CodexBackend(QThread):
                     "name": "codex_limit",
                     "title": "Codex Limit",
                     "version": APP_VERSION,
-                }
+                },
+                "capabilities": {
+                    "experimentalApi": True,
+                },
             },
-            timeout=30,
+            timeout=45,
         )
         self._send({"method": "initialized", "params": {}})
         self.connected = True

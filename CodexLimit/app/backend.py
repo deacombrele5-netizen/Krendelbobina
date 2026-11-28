@@ -144,13 +144,20 @@ class CodexBackend(QThread):
 
     def _launch(self) -> None:
         executable = find_codex()
-        if not executable:
+        node_executable = find_node()
+        codex_entrypoint = find_codex_entrypoint()
+        direct_node_available = bool(node_executable and codex_entrypoint)
+        if not executable and not direct_node_available:
             raise RuntimeError(
-                "Codex CLI не найден. Проверены PATH и "
-                r"E:\Program language\Codex\npm\codex.cmd"
+                "Codex CLI не найден. Не найден ни codex.cmd в PATH/папке npm, "
+                "ни пакет @openai/codex с доступным node.exe. "
+                r"Ожидаемая папка npm: E:\Program language\Codex\npm"
             )
 
-        self._log(f"Найден Codex CLI: {executable}")
+        if executable:
+            self._log(f"Найден Codex CLI: {executable}")
+        else:
+            self._log("Codex найден по JS entrypoint; cmd-обёртка отсутствует.")
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         options = dict(
             stdin=subprocess.PIPE,
@@ -166,9 +173,7 @@ class CodexBackend(QThread):
 
         # Prefer direct Node.js invocation. npm's Windows .cmd shim can fail
         # under redirected stdio and hides the real process exit diagnostics.
-        node_executable = find_node()
-        codex_entrypoint = find_codex_entrypoint()
-        if node_executable and codex_entrypoint:
+        if direct_node_available:
             command = [node_executable, codex_entrypoint, "app-server"]
             self._log(f"Запуск Codex напрямую через Node.js: {node_executable}")
             self._log(f"Точка входа Codex: {codex_entrypoint}")
@@ -257,14 +262,14 @@ class CodexBackend(QThread):
         deadline = time.monotonic() + timeout
 
         while time.monotonic() < deadline:
-            if not self.process or self.process.poll() is not None:
-                # Give the stderr reader a moment to collect the actual reason
-                # (for example, a cmd.exe/npm shim error) before building diagnostics.
-                time.sleep(0.15)
-                raise RuntimeError(self._diagnostic(f"Процесс завершился во время {method}"))
             try:
+                # Consume a response already emitted by the server before checking
+                # its exit status; stdout and process termination can race on Windows.
                 message = self.incoming.get(timeout=0.2)
             except queue.Empty:
+                if not self.process or self.process.poll() is not None:
+                    time.sleep(0.15)
+                    raise RuntimeError(self._diagnostic(f"Процесс завершился во время {method}"))
                 continue
             if message.get("_reader_error"):
                 raise RuntimeError(message["_reader_error"])

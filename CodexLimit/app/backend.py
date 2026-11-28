@@ -306,7 +306,15 @@ class CodexBackend(QThread):
     def _authenticated(data: dict) -> bool:
         mode = data.get("authMode")
         account = data.get("account") if isinstance(data.get("account"), dict) else {}
-        return bool(mode or account.get("email") or account.get("id") or data.get("email"))
+        # account/read may return only {account: {type: "apiKey"}} before
+        # account/updated has supplied authMode.
+        return bool(
+            mode
+            or account.get("type")
+            or account.get("email")
+            or account.get("id")
+            or data.get("email")
+        )
 
     def _dispatch(self, message: dict) -> None:
         method = message.get("method", "")

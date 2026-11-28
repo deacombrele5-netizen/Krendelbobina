@@ -120,9 +120,15 @@ class CodexBackend(QThread):
         )
 
         if Path(executable).suffix.lower() in (".cmd", ".bat"):
-            comspec = os.environ.get("COMSPEC", "cmd.exe")
-            command = f'""{executable}" app-server --listen stdio://"'
-            self.process = subprocess.Popen([comspec, "/d", "/s", "/c", command], **options)
+            # npm installs Codex on Windows as a .cmd shim. The previous nested
+            # quote pattern could make cmd.exe parse the shim incorrectly and
+            # terminate before the JSON-RPC initialize handshake.
+            comspec = os.environ.get("COMSPEC") or "cmd.exe"
+            command = f'call "{executable}" app-server --listen stdio://'
+            self.process = subprocess.Popen(
+                [comspec, "/d", "/c", command],
+                **options,
+            )
         else:
             self.process = subprocess.Popen(
                 [executable, "app-server", "--listen", "stdio://"], **options
@@ -198,6 +204,9 @@ class CodexBackend(QThread):
 
         while time.monotonic() < deadline:
             if not self.process or self.process.poll() is not None:
+                # Give the stderr reader a moment to collect the actual reason
+                # (for example, a cmd.exe/npm shim error) before building diagnostics.
+                time.sleep(0.15)
                 raise RuntimeError(self._diagnostic(f"Процесс завершился во время {method}"))
             try:
                 message = self.incoming.get(timeout=0.2)

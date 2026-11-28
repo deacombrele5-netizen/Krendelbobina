@@ -1,12 +1,13 @@
 """Графический интерфейс Codex Limit на PySide6."""
 from __future__ import annotations
 
+import json
 import sys
 import webbrowser
-from pathlib import Path
+from datetime import datetime
 from typing import Any
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -121,9 +122,9 @@ class LimitPanel(QFrame):
             self.progress.setValue(0)
             self.remaining.clear()
         reset = timestamp_text(data.get("resetsAt"))
-        self.reset.setText(f"Сброс: {reset}")
+        self.reset.setText(f"Сброс: {reset}" if reset else "")
         mins = data.get("windowDurationMins")
-        self.window.setText(f"Окно: {mins} мин." if isinstance(mins, (int, float)) else "Окно: ")
+        self.window.setText(f"Окно: {mins} мин." if isinstance(mins, (int, float)) else "")
 
 
 class LoginPage(QWidget):
@@ -135,7 +136,7 @@ class LoginPage(QWidget):
         layout.addStretch()
         title = QLabel("Codex Limit")
         title.setObjectName("Heading")
-        subtitle = QLabel("Подключение к установленному Codex CLI")
+        subtitle = QLabel("Войдите в свой аккаунт")
         subtitle.setObjectName("Muted")
         layout.addWidget(title)
         layout.addWidget(subtitle)

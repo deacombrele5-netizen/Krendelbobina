@@ -123,7 +123,7 @@ Option 2 - If the user has access to their own supported mobile number
 Use the verification method actually shown by OpenAI (SMS or WhatsApp if offered). Do not use a number belonging to a stranger or a temporary public SMS inbox. Keep control of the number and account.
 
 Option 3 - If a supported number exists but verification errors
-Sign out of Codex, sign back into the same account, and retry as OpenAI Support suggested in the November 19, 2026 thread. If the error persists, contact OpenAI Support and provide the exact error, date/time and time zone, Codex client/version, OS, and the fact that ChatGPT web sign-in works.
+Sign out of Codex, sign back into the same account, and retry with the same number as OpenAI Support suggested in the November 19, 2026 thread. If the error persists, contact OpenAI Support and provide the exact error, date/time and time zone, Codex client/version, OS, and the fact that ChatGPT web sign-in works.
 
 Option 4 - If no phone number is available
 The current official sources do not document a manual exemption or email/authenticator substitute. Contact Support to ask whether any account-specific supported option has become available since the published guidance. Do not assume Support can waive the requirement.
@@ -183,7 +183,55 @@ https://community.openai.com/t/phone-number-verification-not-working-no-matter-w
 https://community.openai.com/t/codex-desktop-blocked-by-phone-number-already-in-use-since-sept-25-multiple-support-cases-closed-unresolved/1418687
 
 ============================================================
+11. ДОПОЛНЕНИЕ НА РУССКОМ: ЧТО ИМЕННО ПРОВЕРЕНО ДЛЯ VISUAL STUDIO CODE
+============================================================
+
+Дата дополнения: 29 ноября 2026 года.
+
+Официальная документация OpenAI по авторизации Codex:
+https://learn.chatgpt.com/docs/auth?surface=cli
+
+Официальная справка по использованию Codex с тарифом ChatGPT:
+https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
+
+В документации прямо указано, что локальное расширение Codex для IDE поддерживает два метода входа:
+
+А. Вход через ChatGPT.
+- В VS Code нужно выбрать Sign in with ChatGPT.
+- Откроется браузерный процесс авторизации.
+- Если система OpenAI потребует подтверждение телефона, альтернативный способ входа через Device Code не гарантирует пропуск этой проверки.
+- Подписка Plus сама по себе не отменяет проверку телефона.
+
+Б. Вход через API-ключ.
+- В окне авторизации расширения выбрать Use API Key.
+- Ввести собственный API-ключ OpenAI.
+- Такой вход относится к API Platform, а не к использованию лимитов ChatGPT Free/Plus.
+- Запросы тарифицируются отдельно по API-тарифам.
+- Если на API-балансе ноль и нет доступного кредита, ключ не создаёт бесплатные запросы.
+
+Важное уточнение: API-ключ и ChatGPT OAuth — разные способы авторизации. Успешная проверка API-ключа не означает, что аккаунт ChatGPT прошёл проверку для OAuth-входа в Codex.
+
+Официальная документация подтверждает совместимость расширения Codex с VS Code и наличие обоих способов авторизации. Она НЕ обещает, что API-вход бесплатный, и НЕ описывает API-ключ как способ получить подписочные лимиты ChatGPT.
+
+============================================================
+12. ПРАКТИЧЕСКИЙ ИТОГ ДЛЯ ТЕКУЩЕЙ СИТУАЦИИ
+============================================================
+
+Проверенные варианты для VS Code:
+
+1. ChatGPT-вход: подходит для использования Codex с доступом, включённым в тариф ChatGPT, но может остановиться на обязательной проверке номера.
+2. API-вход: технически поддерживается расширением, но оплачивается отдельно. При нулевом балансе не решает задачу бесплатного использования.
+3. Веб-версия Codex: стоит проверить отдельно в браузере с тем же аккаунтом. Есть пользовательский отчёт о ситуации, когда веб-версия работала, а локальные клиенты были заблокированы; это не гарантия для каждого аккаунта.
+
+По состоянию на дату исследования не обнаружен подтверждённый официальный способ активировать локальное расширение Codex в VS Code через ChatGPT OAuth, если аккаунт остановлен на обязательной проверке телефона и у пользователя нет номера.
+
+Не следует покупать Business, Plus или Pro исключительно в надежде, что проверка исчезнет: официальная поддержка отдельно подтвердила, что даже Plus может запрашивать номер.
+
+============================================================
 FINAL VERDICT
 ============================================================
 
 No verified legitimate phone-free sign-in path for Codex CLI/Desktop/VS Code was found when OpenAI's account flow explicitly requires phone verification. The best low-risk test is official browser-based Codex. If it also blocks access, the only supported next step documented by OpenAI is Support; current Support guidance says no manual exemption is available. Do not buy Business solely to try to remove this gate.
+
+КРАТКИЙ ВЕРДИКТ:
+Для расширения Codex в VS Code есть ChatGPT-вход и API-вход. Первый может требовать номер; второй требует API-баланса и не использует бесплатные лимиты ChatGPT. Подтверждённого бесплатного способа пропустить обязательную проверку номера в локальном VS Code-входе на дату исследования не найдено.

@@ -1,0 +1,189 @@
+CODEX PHONE VERIFICATION RESEARCH
+Research date: 2026-11-29
+Repository: deacombrele5-netizen/Krendelbobina
+Scope: Codex CLI, Codex VS Code extension/Desktop, ChatGPT OAuth, Device Code, API-key authentication.
+Important: This document records verified findings and safe, legitimate options. It does not provide methods for falsifying identity, impersonating another user, or bypassing OpenAI account-security checks.
+
+============================================================
+1. EXECUTIVE CONCLUSION
+============================================================
+
+As of 2026-11-29, OpenAI's current help article says a user may be asked to verify a phone number when accessing Codex in the ChatGPT desktop app. The verification step uses SMS, or WhatsApp where the country supports it. Email and authenticator apps do not replace this phone-verification step.
+
+An OpenAI Support representative wrote on 2026-11-02 that a supported phone number is required for the Codex verification step and that manual verification or exemptions are not currently offered.
+
+Therefore, this research did NOT find a verified, legitimate way to use ChatGPT-account OAuth in Codex CLI/Desktop/VS Code while skipping a phone check when OpenAI requires it. Do not buy ChatGPT Business/Plus solely to remove this check: subscription status does not guarantee that the phone gate disappears.
+
+This is not a claim that no workaround has ever existed in any third-party fork. It means no reliable, safe, currently verified solution was found in authoritative sources. A modified Auth flow or third-party token broker cannot be assumed to grant account entitlement; it may expose credentials or stop working.
+
+============================================================
+2. WHAT THE OFFICIAL HELP ARTICLE SAYS
+============================================================
+
+Source:
+https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like
+
+The article, updated three days before the research date, states:
+
+- Phone verification is not generally required to create an OpenAI account or use ChatGPT.
+- A user may be asked to verify a phone number when accessing Codex in the ChatGPT desktop app.
+- Verification codes are delivered by SMS, or WhatsApp where available.
+- Email and phone calls are not offered as substitutes.
+- An authenticator app does not replace the required phone-verification step.
+- Supported phone numbers must be mobile numbers. Landlines, VoIP, Google Voice and premium numbers are not supported.
+- If an error occurs for a supported number, or an unexpected verification prompt appears in an Enterprise SSO flow, contact Support with the exact error.
+
+Countries listed by the article for WhatsApp verification:
+United Arab Emirates, Egypt, Indonesia, Israel, India, Malaysia, Nigeria, Pakistan, Saudi Arabia, Turkey, Ukraine, Vietnam.
+Availability depends on the country selected and the options actually displayed in the verification flow. WhatsApp still requires access to a phone number.
+
+============================================================
+3. OPENAI SUPPORT STATEMENT ABOUT NO PHONE NUMBER
+============================================================
+
+Source:
+https://community.openai.com/t/unable-to-authenticate-codex-without-a-phone-number/1410217
+
+In a reply dated 2026-11-02, OpenAI Support said:
+- Even with Plus, Codex sign-in may still request phone verification.
+- A supported phone number is required for that step.
+- Manual verification and exemptions are not currently offered.
+- WhatsApp may be offered in some countries, but it still requires a phone number.
+
+This is the most directly relevant official support statement found for a person who has no phone number at all.
+
+============================================================
+4. DEVICE CODE AUTH DOES NOT GUARANTEE A WAY AROUND IT
+============================================================
+
+GitHub issue:
+https://github.com/openai/codex/issues/47419
+
+The report describes both normal Codex CLI ChatGPT login and the Device Code flow being redirected to the phone-number requirement. The issue includes the command:
+
+codex login --device-auth
+
+The report says enabling Device Code Authorization did not avoid the phone prompt. This is a user report, not a universal guarantee about every account, but it directly disproves the assumption that Device Code is a dependable phone-free route.
+
+Another related report:
+https://github.com/openai/codex/issues/24990
+
+It documents the same redirect to auth.openai.com/add-phone for both normal and device-code login.
+
+Conclusion: Device Code is an alternative sign-in interaction, not a documented phone-verification exemption.
+
+============================================================
+5. CHATGPT OAUTH VS API KEY
+============================================================
+
+Codex has distinct authentication paths:
+- Sign in with ChatGPT: uses the OpenAI account sign-in flow and the account's Codex access.
+- API key: uses API billing and API limits, separate from ChatGPT subscription usage.
+
+An API key is not a replacement ChatGPT OAuth token. It does not transfer ChatGPT Free/Plus/Business usage into API billing.
+
+The official phone-verification article also says phone verification is mandated when generating the first API key on platform.openai.com, but not for subsequent API-key generation. This does not mean an existing API key can bypass Codex ChatGPT OAuth phone verification. API use is separately billed and requires available API balance/credit.
+
+Official source:
+https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like
+
+Practical implication for a user with an existing API key but zero API balance:
+- The key may be syntactically valid.
+- A zero balance / no billing credit can still prevent API requests from being fulfilled.
+- Buying a ChatGPT subscription does not add API credit.
+- API billing is not a free substitute for ChatGPT subscription-based Codex access.
+
+============================================================
+6. REPORTS OF BUGS AND FIXES
+============================================================
+
+A. OpenAI Support said a specific old/inaccessible-phone issue was fixed in June 2026:
+https://community.openai.com/t/locked-out-of-codex-because-of-an-old-phone-number/1382387/82
+
+The update says users who remain blocked should continue through their existing Support case, because remaining reports may have a different cause.
+
+B. OpenAI Support later posted that a change should help a verification error affecting some users. The suggested action was to sign out of Codex, sign back in with the same account, and retry with the same phone number:
+https://community.openai.com/t/phone-number-verification-not-working-no-matter-what-number-i-use/1417689/6
+
+This is relevant only when the user has a supported number and verification is failing. It does not solve the case of having no phone number.
+
+C. A recent report says browser-based Codex worked while Codex Desktop and the VS Code extension were blocked:
+https://community.openai.com/t/codex-desktop-blocked-by-phone-number-already-in-use-since-sept-25-multiple-support-cases-closed-unresolved/1418687
+
+This is an individual report, not a promise that Codex Web will work for every account. It is worth testing at the official Codex website while signed into the same account, because it may provide access without using the local client flow in some cases. If it also requests phone verification, there is no evidence here of a supported way to skip it.
+
+============================================================
+7. REALISTIC, LEGITIMATE OPTIONS
+============================================================
+
+Option 1 - Test official browser-based Codex
+Open the official Codex web experience while signed into the same ChatGPT account. This is worth testing because some reports describe browser-based Codex working when the local app is blocked. It is not guaranteed and must not be described as a phone-verification bypass.
+
+Option 2 - If the user has access to their own supported mobile number
+Use the verification method actually shown by OpenAI (SMS or WhatsApp if offered). Do not use a number belonging to a stranger or a temporary public SMS inbox. Keep control of the number and account.
+
+Option 3 - If a supported number exists but verification errors
+Sign out of Codex, sign back into the same account, and retry as OpenAI Support suggested in the November 19, 2026 thread. If the error persists, contact OpenAI Support and provide the exact error, date/time and time zone, Codex client/version, OS, and the fact that ChatGPT web sign-in works.
+
+Option 4 - If no phone number is available
+The current official sources do not document a manual exemption or email/authenticator substitute. Contact Support to ask whether any account-specific supported option has become available since the published guidance. Do not assume Support can waive the requirement.
+
+Option 5 - Use API only if API billing is acceptable
+An existing API key can be used in API-supported tools, but API requests are billed separately. A zero API balance is not fixed by a ChatGPT subscription. This is not a free way to use ChatGPT subscription Codex quota.
+
+============================================================
+8. THINGS THAT WERE NOT VERIFIED AS SOLUTIONS
+============================================================
+
+The following should NOT be presented as working fixes:
+- ChatGPT Business, Plus or Pro subscription automatically removing phone verification.
+- Device Code Authorization automatically avoiding phone verification.
+- Email verification or an authenticator app replacing the phone step.
+- A ChatGPT session cookie or copied OAuth token being a supported substitute for completing the account's required verification.
+- Third-party Auth replacements, token brokers, unofficial proxy services, or modified clients guaranteeing access to OpenAI Codex subscription entitlements.
+- A zero-balance API key providing free API usage.
+- Public SMS inboxes or rented/temporary VoIP numbers being accepted or safe.
+
+Do not paste ChatGPT cookies, OAuth refresh tokens, API keys, or browser profiles into third-party Auth tools. These can grant access to the account or incur API charges.
+
+============================================================
+9. RECOMMENDED NEXT CHECKLIST
+============================================================
+
+1. Confirm whether the exact blocked client is Codex CLI, Codex Desktop, or the official VS Code extension.
+2. Test the official browser-based Codex experience using the same account.
+3. If browser Codex works, use it as a temporary official alternative; understand that it may not provide the same local-agent workflow.
+4. If browser Codex also asks for a phone number and no number is available, do not spend money on Business expecting the check to disappear.
+5. Ask OpenAI Support whether any current account-specific alternative exists for a user without a phone number. Include the exact error and timestamp; do not send passwords, tokens, or verification codes.
+6. If the user later obtains access to their own supported mobile number, follow the normal verification flow.
+
+============================================================
+10. SOURCES
+============================================================
+
+[1] OpenAI Help Center - What does phone verification look like?
+https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like
+
+[2] OpenAI Developer Community - Unable to authenticate Codex without a phone number (OpenAI Support reply, 2026-11-02)
+https://community.openai.com/t/unable-to-authenticate-codex-without-a-phone-number/1410217
+
+[3] OpenAI Codex GitHub - Device Code login also blocked by phone verification
+https://github.com/openai/codex/issues/47419
+
+[4] OpenAI Codex GitHub - Codex ChatGPT login flow
+https://github.com/openai/codex/issues/24990
+
+[5] OpenAI Developer Community - Original old-phone issue and Support update
+https://community.openai.com/t/locked-out-of-codex-because-of-an-old-phone-number/1382387/82
+
+[6] OpenAI Developer Community - Verification error fix suggestion (2026-11-19)
+https://community.openai.com/t/phone-number-verification-not-working-no-matter-what-number-i-use/1417689/6
+
+[7] OpenAI Developer Community - Browser Codex vs local client phone-verification report
+https://community.openai.com/t/codex-desktop-blocked-by-phone-number-already-in-use-since-sept-25-multiple-support-cases-closed-unresolved/1418687
+
+============================================================
+FINAL VERDICT
+============================================================
+
+No verified legitimate phone-free sign-in path for Codex CLI/Desktop/VS Code was found when OpenAI's account flow explicitly requires phone verification. The best low-risk test is official browser-based Codex. If it also blocks access, the only supported next step documented by OpenAI is Support; current Support guidance says no manual exemption is available. Do not buy Business solely to try to remove this gate.
